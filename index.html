@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>حاسبة الكمية والمبلغ</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #111827;
+      --muted: #94a3b8;
+      --text: #f8fafc;
+      --accent: #22c55e;
+      --border: #334155;
+      --input: #1e293b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Tahoma, sans-serif;
+      background: linear-gradient(135deg, #0f172a, #111827);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 520px;
+      background: rgba(17, 24, 39, 0.96);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      text-align: center;
+    }
+    p {
+      margin: 0 0 22px;
+      text-align: center;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .field { margin-bottom: 16px; }
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 15px;
+      color: #e2e8f0;
+    }
+    input {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--input);
+      color: var(--text);
+      font-size: 16px;
+      outline: none;
+    }
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.15);
+    }
+    .result {
+      margin-top: 22px;
+      padding: 18px;
+      border-radius: 16px;
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+    .result-title {
+      color: #bbf7d0;
+      margin-bottom: 10px;
+      font-size: 15px;
+    }
+    .result-value {
+      font-size: 32px;
+      font-weight: bold;
+      color: #86efac;
+      word-break: break-word;
+    }
+    .details {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+    .hint {
+      margin-top: 14px;
+      font-size: 13px;
+      color: var(--muted);
+      text-align: center;
+    }
+    .error {
+      color: #fca5a5;
+      margin-top: 10px;
+      font-size: 14px;
+      text-align: center;
+      min-height: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>حاسبة الكمية والمبلغ</h1>
+    <p>اكتب الكمية الحالية والمبلغ الحالي والمبلغ المطلوب، وسيتم حساب الكمية الجديدة تلقائيًا.</p>
+
+    <div class="field">
+      <label for="quantity">الكمية الحالية</label>
+      <input id="quantity" type="number" step="any" placeholder="مثال: 100 أو 0.100" />
+    </div>
+
+    <div class="field">
+      <label for="amount">المبلغ الحالي</label>
+      <input id="amount" type="number" step="any" placeholder="مثال: 26570.08" />
+    </div>
+
+    <div class="field">
+      <label for="target">المبلغ المطلوب</label>
+      <input id="target" type="number" step="any" placeholder="مثال: 199.5 أو 3000" />
+    </div>
+
+    <div class="result">
+      <div class="result-title">الكمية المطلوبة</div>
+      <div class="result-value" id="result">0</div>
+      <div class="details" id="details">سعر الوحدة: 0</div>
+    </div>
+
+    <div class="error" id="error"></div>
+    <div class="hint">المعادلة: الكمية المطلوبة = المبلغ المطلوب ÷ (المبلغ الحالي ÷ الكمية الحالية)</div>
+  </div>
+
+  <script>
+    const quantityInput = document.getElementById('quantity');
+    const amountInput = document.getElementById('amount');
+    const targetInput = document.getElementById('target');
+    const resultEl = document.getElementById('result');
+    const detailsEl = document.getElementById('details');
+    const errorEl = document.getElementById('error');
+
+    function formatNumber(value) {
+      if (!isFinite(value)) return '0';
+      return new Intl.NumberFormat('en-US', { maximumFractionDigits: 10 }).format(value);
+    }
+
+    function calculate() {
+      const quantity = parseFloat(quantityInput.value);
+      const amount = parseFloat(amountInput.value);
+      const target = parseFloat(targetInput.value);
+
+      errorEl.textContent = '';
+
+      if ([quantity, amount, target].some(v => isNaN(v))) {
+        resultEl.textContent = '0';
+        detailsEl.textContent = 'سعر الوحدة: 0';
+        return;
+      }
+
+      if (quantity === 0) {
+        errorEl.textContent = 'الكمية الحالية لا يمكن أن تكون صفر.';
+        resultEl.textContent = '0';
+        detailsEl.textContent = 'سعر الوحدة: 0';
+        return;
+      }
+
+      const unitPrice = amount / quantity;
+
+      if (!isFinite(unitPrice) || unitPrice === 0) {
+        errorEl.textContent = 'تعذر حساب سعر الوحدة.';
+        resultEl.textContent = '0';
+        detailsEl.textContent = 'سعر الوحدة: 0';
+        return;
+      }
+
+      const neededQuantity = target / unitPrice;
+      resultEl.textContent = formatNumber(neededQuantity);
+      detailsEl.textContent = `سعر الوحدة: ${formatNumber(unitPrice)}`;
+    }
+
+    [quantityInput, amountInput, targetInput].forEach(input => {
+      input.addEventListener('input', calculate);
+    });
+  </script>
+</body>
+</html>
